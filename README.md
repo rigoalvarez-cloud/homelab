@@ -1,19 +1,39 @@
 # Homelab
 
-Personal networking and infrastructure lab using physical Cisco equipment and a mini PC for self-hosting.
+I use physical Cisco equipment and a Windows workstation to practice network administration and troubleshooting. My next project is an isolated Active Directory lab.
+
+## Current status · December 21, 2026
+
+I configured the Cisco ISR 4331 and verified that the router could reach both the household gateway and an external IPv4 address. The tests originated on the router. I have yet to validate forwarding for downstream clients. Desktop Wi-Fi connectivity and laptop access to the Catalyst management interface remain open issues.
 
 ## Equipment
 
-| Device | Model |
+| Device | Role |
 | --- | --- |
-| Router | Cisco ISR4331 |
-| Switch | Cisco Catalyst WS-C2960+24TC-L |
-| Virtualization host (ordered) | HP EliteDesk 800 G3 Mini, listed with a 7th-gen Intel Core i7, 16 GB RAM and a 256 GB SSD |
-| Accessories | Console cable and power cables |
+| Cisco ISR 4331 | Lab router, named `R1-HOMELAB` |
+| Cisco Catalyst WS-C2960+24TC-L | Managed switch |
+| Windows laptop | Serial administration with PuTTY and wired switch testing |
+| Ryzen 7 7800X3D desktop with 32 GB RAM | Planned host for the Windows Server and client VMs |
 
-## Current status
+## Router configuration and tests · December 21, 2026
 
-I configured the Catalyst switch over a USB console connection using PuTTY. My Windows laptop connects directly to the switch over Ethernet on an isolated lab network. The switch learns the laptop’s MAC address, but neither device can ping the other yet.
+The lab router connected to the household switch downstream of the ISP router. I used a separate USB serial console connection for administration.
+
+1. **Initial inspection.** AutoInstall timed out. In privileged EXEC mode, `show startup-config` reported no saved configuration. The running configuration already contained `ip address dhcp` on `Gi0/0/0`.
+2. **Routing.** `show ip interface brief` showed the upstream interface up/up with a DHCP lease. `show ip route` confirmed a default route through the household gateway. The planned LAN interface, `Gi0/0/1`, was administratively down.
+3. **Administration.** I set the hostname, disabled automatic DNS lookups on the router and configured a Type 9 scrypt enable secret. After leaving privileged mode, I successfully authenticated again.
+4. **Save.** `copy running-config startup-config` returned `[OK]`. I have not verified a reload.
+
+| Ping target from ISR 4331 | Replies | Loss | Round-trip time, min / avg / max |
+| --- | ---: | ---: | ---: |
+| Household gateway | 5/5 | 0% | 1 / 1 / 2 ms |
+| Cloudflare (`1.1.1.1`) | 5/5 | 0% | 9 / 9 / 10 ms |
+
+### Troubleshooting during setup
+
+- **IOS command errors, resolved.** After the console session ended, I returned to user EXEC mode. I used `enable` for startup configuration inspection and `configure terminal` for configuration changes. Checking the prompt resolved the command errors.
+- **Authentication, resolved.** The first login attempt returned `% Bad secrets`. The password prompt gave no visual feedback while typing. A subsequent attempt reached privileged EXEC mode before I saved the configuration.
+- **Desktop Wi-Fi, open.** The desktop showed an IPv4 address and the expected gateway, but gateway and external pings timed out, as did a DNS query. A phone could browse on the same Wi-Fi with cellular data disabled. Windows location permissions blocked the detailed wireless query. The desktop's gateway neighbor entry remains unchecked.
 
 ## Troubleshooting log — December 8, 2026
 
@@ -25,17 +45,17 @@ I configured the Catalyst switch over a USB console connection using PuTTY. My W
 | Traffic counters | During one switch-initiated ping test, Windows reported zero received broadcasts before and after. In a separate test, the switch’s outbound broadcast count on `Fa0/2` rose from 17 to 25 while its inbound counters stayed flat. These counters don’t identify individual ARP packets. |
 | Cable swap | I tried a second Ethernet cable on `Fa0/2` and got the same ping result. The cause is still open. |
 
-**Next session:** Reconnect the laptop to `Fa0/2` and capture ARP traffic on its Ethernet adapter. Ping the switch from Windows, then ping the laptop from the switch. Check which device sends each ARP request, whether it reaches the laptop, and whether a reply appears. Once address resolution works, repeat the ping test.
+**Pending switch test:** Reconnect the laptop to `Fa0/2` and capture ARP traffic on its Ethernet adapter. Ping the switch from Windows, then ping the laptop from the switch. Check which device sends each ARP request, whether it reaches the laptop, and whether a reply appears. Once address resolution works, repeat the ping test.
 
 ## Planned work
 
-- Verify laptop-to-switch IP connectivity, then configure and test the ISR4331.
-- Explore VLANs and network segmentation.
-- Verify the EliteDesk hardware, BIOS access and USB boot before installing Proxmox VE on its internal SSD. I’ve ordered the host and have a USB drive ready for the installer.
+- Check the desktop’s Wi-Fi adapter and gateway neighbor entry. Resolve connectivity before downloading installation media.
+- Build an isolated Windows Server 2025 domain controller with AD DS and DNS, join a Windows 11 Enterprise VM and test a domain sign-in.
+- Validate the physical router-to-switch link, then test VLANs, DHCP service, inter-VLAN access controls and NAT for lab clients.
 
-## First self-hosted services
+## Longer-term self-hosting
 
-I plan to run Pi-hole and Jellyfin in separate Debian containers on Proxmox so I can restart or troubleshoot either service independently.
+On a future Proxmox host, I plan to run Pi-hole first and Jellyfin last in separate Debian containers.
 
 | Service | First test |
 | --- | --- |
@@ -43,5 +63,3 @@ I plan to run Pi-hole and Jellyfin in separate Debian containers on Proxmox so I
 | Jellyfin | Add a test video, play it from my laptop over the local network and check whether it uses Direct Play or transcoding. |
 
 After both services work, I’ll enable container startup on boot, restart the host and repeat both tests. My next milestone is to back up the Pi-hole container and restore a copy with its network disconnected.
-
-Configuration files, network diagrams and test results will be added as the lab progresses.
