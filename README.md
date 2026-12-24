@@ -77,17 +77,26 @@ The lab router connected to the household switch downstream of the ISP router. I
 6. Configured the new forest, DNS/GC options and DSRM recovery credentials in the promotion wizard.
 7. Reviewed database/log/SYSVOL paths and passed the prerequisite checks. A DNS delegation warning was expected because this isolated lab has no parent DNS zone.
 
+### Screenshots
+
+- [DC01 hostname verification](docs/active-directory/screenshots/01-hostname-verification.webp)
+- [AD DS role installation succeeded](docs/active-directory/screenshots/02-ad-ds-installation.webp)
+- [New forest configuration](docs/active-directory/screenshots/03-new-forest-configuration.webp)
+- [Promotion prerequisite checks passed](docs/active-directory/screenshots/04-prerequisite-checks.webp)
+
+![Active Directory promotion prerequisite checks passed; DNS delegation warning is expected for this isolated lab](docs/active-directory/screenshots/04-prerequisite-checks.webp)
+
 ### Remaining validation
 
 - Complete promotion to the first domain controller and verify successful sign-in as a domain administrator.
 - Verify AD DS/DNS health and DNS records, then create organizational units, test users and security groups.
 - Build an isolated Windows 11 domain client, join the domain, and test authentication and Group Policy processing.
 
-> Security: Screenshots and documentation should omit passwords, recovery credentials, tokens, sensitive device identifiers, and unrelated desktop information. The DSRM password is stored in a password manager, not in this repository.
+All published configurations and supporting documentation are sanitized to exclude sensitive information.
 
 ## Next physical networking tasks
 
-- Retest the earlier desktop Wi-Fi issue and Catalyst management connectivity; do not assume either is resolved.
+- Retest the earlier desktop Wi-Fi issue and Catalyst management connectivity.
 - Validate the router-to-switch LAN link, then test downstream client connectivity, VLANs, DHCP, and controlled inter-VLAN access.
 
 ## Planned self-hosted services
