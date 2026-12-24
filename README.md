@@ -1,10 +1,10 @@
 # Homelab
 
-I use physical Cisco equipment and a Windows workstation to practice network administration and troubleshooting. My next project is an isolated Active Directory lab.
+I use physical Cisco equipment and a Windows workstation to practice network administration and troubleshooting. I am also deploying an isolated Active Directory lab in VirtualBox.
 
-## Current status · December 21, 2026
+## Current status · December 23, 2026
 
-I configured the Cisco ISR 4331 and verified that the router could reach both the household gateway and an external IPv4 address. The tests originated on the router. I have yet to validate forwarding for downstream clients. Desktop Wi-Fi connectivity and laptop access to the Catalyst management interface remain open issues.
+I configured the Cisco ISR 4331 and verified that the router could reach both the household gateway and an external IPv4 address. The tests originated on the router. I have yet to validate forwarding for downstream clients. Earlier desktop Wi-Fi and Catalyst management connectivity issues remain documented as unresolved; current status has not been retested.
 
 ## Equipment
 
@@ -13,7 +13,7 @@ I configured the Cisco ISR 4331 and verified that the router could reach both th
 | Cisco ISR 4331 | Lab router, named `R1-HOMELAB` |
 | Cisco Catalyst WS-C2960+24TC-L | Managed switch |
 | Windows laptop | Serial administration with PuTTY and wired switch testing |
-| Ryzen 7 7800X3D desktop with 32 GB RAM | Planned host for the Windows Server and client VMs |
+| Ryzen 7 7800X3D desktop with 32 GB RAM | VirtualBox host for the DC01 Windows Server VM; Windows client VM planned |
 
 ## Router configuration and tests · December 21, 2026
 
@@ -47,19 +47,60 @@ The lab router connected to the household switch downstream of the ISP router. I
 
 **Pending switch test:** Reconnect the laptop to `Fa0/2` and capture ARP traffic on its Ethernet adapter. Ping the switch from Windows, then ping the laptop from the switch. Check which device sends each ARP request, whether it reaches the laptop, and whether a reply appears. Once address resolution works, repeat the ping test.
 
-## Planned work
+## Active Directory lab · December 23, 2026
 
-- Check the desktop’s Wi-Fi adapter and gateway neighbor entry. Resolve connectivity before downloading installation media.
-- Build an isolated Windows Server 2025 domain controller with AD DS and DNS, join a Windows 11 Enterprise VM and test a domain sign-in.
-- Validate the physical router-to-switch link, then test VLANs, DHCP service, inter-VLAN access controls and NAT for lab clients.
+**Status: in progress.** Windows Server 2025 has been installed in Oracle VirtualBox, renamed to `DC01`, and configured for a private lab. Active Directory Domain Services (AD DS) is installed, and the new-forest promotion wizard passed its prerequisite checks. **Domain controller promotion and post-install health verification have not yet been confirmed.**
 
-## Longer-term self-hosting
+### Lab configuration
 
-On a future Proxmox host, I plan to run Pi-hole first and Jellyfin last in separate Debian containers.
-
-| Service | First test |
+| Component | Configuration |
 | --- | --- |
-| Pi-hole | Send a DNS lookup from my laptop directly to Pi-hole and find the matching request in its query log. I’ll test with one client before changing household DNS. |
-| Jellyfin | Add a test video, play it from my laptop over the local network and check whether it uses Direct Play or transcoding. |
+| Hypervisor | Oracle VirtualBox on the Windows desktop |
+| Guest OS | Windows Server 2025 Standard Evaluation (Desktop Experience) |
+| VM | `DC01`, 2 vCPUs, 4 GB RAM, 80 GB virtual disk |
+| VM network | VirtualBox Internal Network `AD-LAB` |
+| IPv4 | `192.168.100.10/24` (static, DHCP disabled) |
+| Default gateway | None; the lab is intentionally isolated |
+| DNS client setting | `192.168.100.10` (local DNS service to be configured at promotion) |
+| Planned forest and root domain | `ad.homelab.test` |
+| NetBIOS name | `AD` |
+| Forest/domain functional level selected | Windows Server 2025 |
+| Domain controller capabilities selected | DNS and Global Catalog |
 
-After both services work, I’ll enable container startup on boot, restart the host and repeat both tests. My next milestone is to back up the Pi-hole container and restore a copy with its network disconnected.
+### Completed steps and evidence
+
+1. Installed Windows Server and verified the `DC01` hostname using `hostname`.
+2. Created the powered-off `DC01 - Pre-AD Baseline` VirtualBox snapshot.
+3. Changed the VM NIC to an isolated `AD-LAB` Internal Network.
+4. Assigned a static IPv4 address and validated it with `ipconfig /all`.
+5. Installed AD DS and its administrative tools using Server Manager.
+6. Configured the new forest, DNS/GC options and DSRM recovery credentials in the promotion wizard.
+7. Reviewed database/log/SYSVOL paths and passed the prerequisite checks. A DNS delegation warning was expected because this isolated lab has no parent DNS zone.
+
+### Remaining validation
+
+- Complete promotion to the first domain controller and verify successful sign-in as a domain administrator.
+- Verify AD DS/DNS health and DNS records, then create organizational units, test users and security groups.
+- Build an isolated Windows 11 domain client, join the domain, and test authentication and Group Policy processing.
+
+> Security: Screenshots and documentation should omit passwords, recovery credentials, tokens, sensitive device identifiers, and unrelated desktop information. The DSRM password is stored in a password manager, not in this repository.
+
+## Next physical networking tasks
+
+- Retest the earlier desktop Wi-Fi issue and Catalyst management connectivity; do not assume either is resolved.
+- Validate the router-to-switch LAN link, then test downstream client connectivity, VLANs, DHCP, and controlled inter-VLAN access.
+
+## Planned self-hosted services
+
+A future dedicated Proxmox host will be used to evaluate:
+
+| Service | Intended use | Initial validation |
+| --- | --- | --- |
+| Tailscale | Private remote administration | Connect from an authorized client without opening public management ports |
+| Uptime Kuma | Service and device availability monitoring | Trigger and recover from a test service outage |
+| Pi-hole | DNS filtering | Direct one test client at Pi-hole and check the query log before any household-wide change |
+| Homepage | Internal service dashboard | Display working shortcuts and health information |
+
+These services are **planned, not deployed**. The Active Directory domain will continue to use AD-aware DNS; Pi-hole will not replace DNS on domain clients.
+
+A separate NAS may be built later for shared storage and backups. Infrastructure plans are subject to hardware and connectivity testing.
